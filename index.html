@@ -8,6 +8,17 @@
   </head>
   <body>
     <div id="app"></div>
+    
+    <div id="audio-controls">
+      <button id="start-btn">Iniciar Experiência</button>
+      <button id="stop-btn" disabled>Parar</button>
+      <div id="volume-wrapper">
+        <label for="volume-slider">Volume</label>
+        <input type="range" id="volume-slider" min="-40" max="0" value="-15" step="1">
+      </div>
+      <div id="status-msg">Aguardando início...</div>
+    </div>
+
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { startAudio, stopAudio, setMasterVolume } from "./audio.js";
 
 const scene = new THREE.Scene();
 
@@ -31,6 +32,22 @@ document.body.innerHTML = "";
 document.body.appendChild(
   renderer.domElement
 );
+
+// Re-append audio control overlay if body innerHTML was cleared
+const audioControlsHTML = `
+    <div id="audio-controls">
+      <button id="start-btn">Iniciar Experiência</button>
+      <button id="stop-btn" disabled>Parar</button>
+      <div id="volume-wrapper">
+        <label for="volume-slider">Volume</label>
+        <input type="range" id="volume-slider" min="-40" max="0" value="-15" step="1">
+      </div>
+      <div id="status-msg">Aguardando início...</div>
+    </div>
+`;
+const div = document.createElement('div');
+div.innerHTML = audioControlsHTML;
+document.body.appendChild(div.firstElementChild);
 
 const yellowLight =
   new THREE.PointLight(
@@ -154,7 +171,43 @@ const stars =
 
 scene.add(stars);
 
+// Abstract Audio-Visual Synchronization State
+let globalEventPulse = 0;
+let currentTimbreState = 0;
 
+function handleAudioEvent({ freq, intensity, timbre, pan, duration }) {
+  globalEventPulse = intensity * 2.5;
+  currentTimbreState = timbre;
+
+  // Modulate lights abstractly based on musical parameters
+  yellowLight.intensity = 300 + intensity * 600;
+  blueLight.intensity = 300 + freq * 0.5;
+}
+
+// UI Controllers Wiring
+const startBtn = document.getElementById("start-btn");
+const stopBtn = document.getElementById("stop-btn");
+const volumeSlider = document.getElementById("volume-slider");
+const statusMsg = document.getElementById("status-msg");
+
+startBtn.addEventListener("click", async () => {
+  statusMsg.textContent = "Iniciando áudio...";
+  await startAudio(handleAudioEvent);
+  startBtn.disabled = true;
+  stopBtn.disabled = false;
+  statusMsg.textContent = "Experiência Ativa (Serial)";
+});
+
+stopBtn.addEventListener("click", () => {
+  stopAudio();
+  startBtn.disabled = false;
+  stopBtn.disabled = true;
+  statusMsg.textContent = "Interrompido";
+});
+
+volumeSlider.addEventListener("input", (e) => {
+  setMasterVolume(e.target.value);
+});
 
 
 const clock =
@@ -186,20 +239,28 @@ redLight.position.x =
 redLight.position.z =
   Math.sin(t * 0.4 + 4) * 20;
 
+  // Decay global pulse
+  if (globalEventPulse > 0) {
+    globalEventPulse *= 0.95;
+  }
+
   octagons.forEach(
     (obj, index) => {
 
+      // Abstract synchronization: modulation influenced by global musical pulse & timbre
+      const pulseMod = 1 + globalEventPulse * (index % 2 === 0 ? 1 : -1) * 0.2;
+
       obj.mesh.rotation.x +=
-        obj.speed;
+        obj.speed * pulseMod;
 
       obj.mesh.rotation.y +=
-        obj.speed;
+        obj.speed * pulseMod;
 
       obj.mesh.position.z =
         Math.sin(
           t +
           obj.phase
-        ) * 1.5;
+        ) * 1.5 * (1 + globalEventPulse);
 
     }
   );
@@ -231,4 +292,5 @@ window.addEventListener(
 
   }
 );
+
 
